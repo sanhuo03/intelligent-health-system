@@ -1,14 +1,27 @@
-# Welcome to Chainlit! 🚀🤖
+# 🏥 医疗科普合规问答系统
 
-Hi there, Developer! 👋 We're excited to have you on board. Chainlit is a powerful tool designed to help you prototype, debug and share applications built on top of LLMs.
+欢迎使用基于 AI 的医疗科普助手。本系统从**权威医学知识库**中检索信息，为您提供准确、可溯源的健康科普内容。
 
-## Useful Links 🔗
+---
 
-- **Documentation:** Get started with our comprehensive [Chainlit Documentation](https://docs.chainlit.io) 📚
-- **Discord Community:** Join our friendly [Chainlit Discord](https://discord.gg/k73SQ3FyUh) to ask questions, share your projects, and connect with other developers! 💬
+### 🚀 快速开始
 
-We can't wait to see what you create with Chainlit! Happy coding! 💻😊
+**首次使用请先登录或注册：**
 
-## Welcome screen
+```
+/login 用户名 密码
+```
+```
+/register 用户名 邮箱 密码
+```
 
-To modify the welcome screen, edit the `chainlit.md` file at the root of your project. If you do not want a welcome screen, just leave this file empty.
+登录后直接输入问题即可，例如：
+- 糖尿病有哪些早期症状？
+- 高血压应该如何控制饮食？
+- 感冒和流感有什么区别？
+
+---
+
+### ⚠️ 重要说明
+
+本系统仅提供**医学科普**信息，不提供诊断、处方或用药建议。如有健康问题，请及时就医。

@@ -75,18 +75,17 @@ def run_rag(query: str) -> dict:
     }
 
 
-async def stream_rag(query: str) -> AsyncGenerator[str, None]:
-    """流式执行 RAG，逐 token yield 输出。"""
-    # 输入合规检查
+async def stream_rag(query: str) -> AsyncGenerator[dict, None]:
+    """流式执行 RAG，yield {"type": "chunk"|"sources"|"done", ...}"""
     query = input_guard(query)
 
-    # 检索 + 重排序
     docs = hybrid_retrieve(query)
     docs = rerank(query, docs)
 
     if not docs:
-        yield "暂未找到相关医学科普信息，建议咨询专业医生。"
-        yield output_guard("")
+        fallback = "暂未找到相关医学科普信息，建议咨询专业医生。"
+        yield {"type": "chunk", "content": output_guard(fallback)}
+        yield {"type": "sources", "content": []}
         return
 
     llm = get_llm()
@@ -96,6 +95,7 @@ async def stream_rag(query: str) -> AsyncGenerator[str, None]:
         "context": format_docs(docs),
         "question": query,
     }):
-        yield chunk
+        yield {"type": "chunk", "content": chunk}
 
-    yield output_guard("")
+    yield {"type": "chunk", "content": output_guard("")}
+    yield {"type": "sources", "content": extract_sources(docs)}

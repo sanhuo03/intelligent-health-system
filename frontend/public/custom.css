@@ -1,0 +1,39 @@
+/* Chainlit 组件补充样式 - 背景由 theme.js 动态注入 */
+
+/* 隐藏聊天配置中的破损图片图标 */
+[class*="ChatProfile"] img,
+[class*="chatProfile"] img,
+[class*="profile"] img {
+    display: none !important;
+}
+
+/* 消息气泡 */
+.message-content, .step {
+    line-height: 1.8 !important;
+    font-size: 15px !important;
+    max-width: 840px !important;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(82,183,136,0.4); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #52b788; }
+
+/* 来源引用块 */
+blockquote {
+    border-left: 4px solid #f0a500 !important;
+    padding: 8px 16px !important;
+    border-radius: 0 8px 8px 0 !important;
+    margin: 6px 0 !important;
+}
+
+/* 操作按钮 */
+button[class*="action"] {
+    border-radius: 20px !important;
+    font-size: 13px !important;
+    transition: all 0.2s !important;
+}
+
+/* 分割线 */
+hr { opacity: 0.2 !important; }

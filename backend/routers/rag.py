@@ -47,9 +47,10 @@ async def query_stream(
     try:
         async def event_generator():
             full_answer = ""
-            async for chunk in stream_rag(body.query):
-                full_answer += chunk
-                yield f"data: {json.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
+            async for event in stream_rag(body.query):
+                if event["type"] == "chunk":
+                    full_answer += event["content"]
+                yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
             db.add(QALog(user_id=current_user.id, query=body.query, answer=full_answer))
             db.commit()
 
