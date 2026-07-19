@@ -1,0 +1,10 @@
+healthy/
+*.pyc
+__pycache__/
+.env
+*.db
+qdrant_data/
+data/
+uploads/
+*.egg-info/
+.pytest_cache/
