@@ -1,13 +1,15 @@
-from sqladmin import Admin, ModelView
+from sqladmin import Admin, BaseView, ModelView, expose
 from sqladmin.authentication import AuthenticationBackend
 from starlette.requests import Request
 from starlette.responses import RedirectResponse
+from backend.database import SessionLocal
 from backend.models.user import User
 from backend.models.qa_log import QALog
 from backend.models.compliance_log import ComplianceLog
 from backend.models.document import Document
 from backend.auth import verify_password, create_access_token
 from backend.config import SECRET_KEY
+from backend.admin_panel.stats import get_dashboard_stats, get_daily_trend
 
 
 class AdminAuth(AuthenticationBackend):
@@ -34,6 +36,24 @@ class AdminAuth(AuthenticationBackend):
 
     async def authenticate(self, request: Request) -> bool:
         return "token" in request.session
+
+
+class DashboardView(BaseView):
+    name = "统计仪表盘"
+    identity = "dashboard"
+    icon = "fa-solid fa-chart-line"
+
+    @expose("/dashboard", methods=["GET"])
+    async def dashboard_page(self, request: Request):
+        db = SessionLocal()
+        try:
+            stats = get_dashboard_stats(db)
+            trend = get_daily_trend(db)
+        finally:
+            db.close()
+        return await self.templates.TemplateResponse(
+            request, "sqladmin/dashboard.html", {"stats": stats, "trend": trend}
+        )
 
 
 class UserAdmin(ModelView, model=User):
@@ -81,6 +101,7 @@ class DocumentAdmin(ModelView, model=Document):
 def setup_admin(app, engine):
     authentication_backend = AdminAuth(secret_key=SECRET_KEY)
     admin = Admin(app, engine, authentication_backend=authentication_backend, title="医疗科普系统管理后台")
+    admin.add_base_view(DashboardView)
     admin.add_view(UserAdmin)
     admin.add_view(QALogAdmin)
     admin.add_view(ComplianceLogAdmin)

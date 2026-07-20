@@ -26,6 +26,8 @@ app.include_router(rag.router)
 app.include_router(admin.router)
 app.include_router(knowledge.router)
 
+app.mount("/static", StaticFiles(directory="backend/static"), name="static")
+
 
 @app.on_event("startup")
 def startup():

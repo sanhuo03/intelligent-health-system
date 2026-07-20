@@ -1,0 +1,83 @@
+{% extends "sqladmin/layout.html" %}
+{% block content %}
+<div class="col-12 col-sm-6 col-lg-3">
+  <div class="card">
+    <div class="card-body">
+      <div class="subheader">总用户数 / 活跃用户数</div>
+      <div class="h1 mb-0">{{ stats.total_users }} <span class="text-muted h3">/ {{ stats.active_users }}</span></div>
+    </div>
+  </div>
+</div>
+<div class="col-12 col-sm-6 col-lg-3">
+  <div class="card">
+    <div class="card-body">
+      <div class="subheader">累计问答量</div>
+      <div class="h1 mb-0">{{ stats.total_qa }}</div>
+    </div>
+  </div>
+</div>
+<div class="col-12 col-sm-6 col-lg-3">
+  <div class="card">
+    <div class="card-body">
+      <div class="subheader">合规拦截率</div>
+      <div class="h1 mb-0">{{ stats.block_rate }}%</div>
+      <div class="text-muted">拦截 {{ stats.total_blocked }} 次</div>
+    </div>
+  </div>
+</div>
+<div class="col-12 col-sm-6 col-lg-3">
+  <div class="card">
+    <div class="card-body">
+      <div class="subheader">平均响应时间</div>
+      <div class="h1 mb-0">{{ stats.avg_response_seconds }}s</div>
+    </div>
+  </div>
+</div>
+
+<div class="col-12">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">近14天问答 / 拦截趋势</h3>
+    </div>
+    <div class="card-body">
+      <canvas id="trendChart" height="90"></canvas>
+    </div>
+  </div>
+</div>
+
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script>
+  const trendLabels = {{ trend.labels | tojson }};
+  const qaCounts = {{ trend.qa_counts | tojson }};
+  const blockedCounts = {{ trend.blocked_counts | tojson }};
+
+  new Chart(document.getElementById("trendChart"), {
+    type: "line",
+    data: {
+      labels: trendLabels,
+      datasets: [
+        {
+          label: "问答量",
+          data: qaCounts,
+          borderColor: "#2d6a4f",
+          backgroundColor: "rgba(45,106,79,0.1)",
+          tension: 0.3,
+          fill: true,
+        },
+        {
+          label: "拦截量",
+          data: blockedCounts,
+          borderColor: "#d64545",
+          backgroundColor: "rgba(214,69,69,0.1)",
+          tension: 0.3,
+          fill: true,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+    },
+  });
+</script>
+{% endblock %}
