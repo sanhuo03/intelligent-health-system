@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>注册 - 医疗科普助手</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        background:
+            radial-gradient(circle, rgba(45,106,79,0.18) 1.5px, transparent 1.5px),
+            linear-gradient(135deg, #dff2e8 0%, #edf7f1 50%, #e3f0f9 100%);
+        background-size: 32px 32px, cover;
+    }
+    .card {
+        width: 100%;
+        max-width: 380px;
+        background: rgba(255,255,255,0.92);
+        border: 1px solid rgba(82,183,136,0.35);
+        border-radius: 16px;
+        padding: 32px 28px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+    h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+        color: #1a3a28;
+    }
+    p.subtitle {
+        margin: 0 0 24px;
+        font-size: 13px;
+        color: #52514e;
+    }
+    label {
+        display: block;
+        font-size: 13px;
+        color: #2d6a4f;
+        margin-bottom: 6px;
+        margin-top: 16px;
+    }
+    input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1.5px solid rgba(45,106,79,0.35);
+        border-radius: 8px;
+        font-size: 14px;
+        color: #1a3a28;
+        background: #fff;
+    }
+    input:focus { outline: none; border-color: #2d6a4f; }
+    button {
+        width: 100%;
+        margin-top: 24px;
+        padding: 11px;
+        border: none;
+        border-radius: 8px;
+        background: #2d6a4f;
+        color: #fff;
+        font-size: 15px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    button:hover { background: #24543f; }
+    button:disabled { background: #9ab8a9; cursor: not-allowed; }
+    .msg {
+        margin-top: 14px;
+        font-size: 13px;
+        text-align: center;
+        min-height: 18px;
+    }
+    .msg.error { color: #c0392b; }
+    .msg.success { color: #2d6a4f; }
+    a.back {
+        display: block;
+        text-align: center;
+        margin-top: 18px;
+        font-size: 13px;
+        color: #52514e;
+        text-decoration: none;
+    }
+    a.back:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+    <div class="card">
+        <h1>🏥 注册新账号</h1>
+        <p class="subtitle">医疗科普合规问答系统</p>
+        <form id="register-form">
+            <label for="username">用户名</label>
+            <input id="username" required minlength="2" maxlength="50" autocomplete="username">
+
+            <label for="email">邮箱</label>
+            <input id="email" type="email" required autocomplete="email">
+
+            <label for="password">密码</label>
+            <input id="password" type="password" required minlength="6" autocomplete="new-password">
+
+            <button type="submit" id="submit-btn">注册</button>
+            <div class="msg" id="msg"></div>
+        </form>
+        <a class="back" href="http://localhost:8080">已有账号？去登录 →</a>
+    </div>
+
+<script>
+document.getElementById("register-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("submit-btn");
+    const msg = document.getElementById("msg");
+    const username = document.getElementById("username").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    btn.disabled = true;
+    msg.textContent = "";
+    msg.className = "msg";
+
+    try {
+        const resp = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, email, password }),
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+            msg.textContent = "✅ 注册成功，即将跳转到登录页...";
+            msg.className = "msg success";
+            setTimeout(() => { window.location.href = "http://localhost:8080"; }, 1500);
+        } else {
+            msg.textContent = "❌ " + (data.detail || "注册失败");
+            msg.className = "msg error";
+            btn.disabled = false;
+        }
+    } catch (err) {
+        msg.textContent = "❌ 无法连接服务器，请确认后端已启动";
+        msg.className = "msg error";
+        btn.disabled = false;
+    }
+});
+</script>
+</body>
+</html>

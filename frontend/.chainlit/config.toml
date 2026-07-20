@@ -19,7 +19,7 @@ edit_message = false
 
 [UI]
 name = "医疗科普助手"
-description = "基于 RAG 技术的医疗科普智能问答系统，提供权威、可溯源的健康科普信息。"
+description = "基于 RAG 技术的医疗科普智能问答系统，提供权威、可溯源的健康科普信息。新用户请访问 http://localhost:8000/register 注册账号。"
 default_theme = "dark"
 cot = "hidden"
 custom_css = "/public/custom.css"
