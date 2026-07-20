@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from backend.config import SECRET_KEY
 from backend.database import engine, init_db
@@ -29,6 +30,12 @@ app.include_router(knowledge.router)
 @app.on_event("startup")
 def startup():
     init_db()
+
+
+@app.get("/register", tags=["系统"], include_in_schema=False)
+def register_page():
+    from fastapi.responses import FileResponse
+    return FileResponse("backend/static/register.html")
 
 
 @app.get("/health", tags=["系统"])

@@ -53,6 +53,29 @@ PROFILES = {
 }
 
 
+@cl.password_auth_callback
+async def auth_callback(username: str, password: str):
+    """通过后端 JWT 接口校验账号密码，登录成功后把 access_token 存进 Chainlit 用户元数据。"""
+    async with httpx.AsyncClient() as client:
+        try:
+            resp = await client.post(
+                f"{API_BASE}/api/auth/login",
+                data={"username": username, "password": password},
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+        except httpx.ConnectError:
+            return None
+
+    if resp.status_code != 200:
+        return None
+
+    data = resp.json()
+    return cl.User(
+        identifier=username,
+        metadata={"token": data["access_token"], "role": data["user"]["role"]},
+    )
+
+
 @cl.set_chat_profiles
 async def set_profiles(current_user: cl.User):
     return [
@@ -64,23 +87,18 @@ async def set_profiles(current_user: cl.User):
     ]
 
 
-@cl.on_chat_start
-async def on_chat_start():
-    cl.user_session.set("token", None)
-    cl.user_session.set("username", None)
-    cl.user_session.set("history", [])
-    cl.user_session.set("step_ids", {})
+def _restore_token():
+    user = cl.user_session.get("user")
+    cl.user_session.set("token", user.metadata.get("token") if user else None)
 
+
+async def _send_starters():
     profile = cl.user_session.get("chat_profile") or "综合问答"
     info = PROFILES.get(profile, PROFILES["综合问答"])
     starters = info["starters"]
 
     actions = [
-        cl.Action(
-            name="send_question",
-            payload={"question": q},
-            label=q,
-        )
+        cl.Action(name="send_question", payload={"question": q}, label=q)
         for q in starters
     ]
 
@@ -88,15 +106,12 @@ async def on_chat_start():
         content=(
             f"### {info['icon']} {profile}模式\n\n"
             f"{info['desc']}\n\n"
-            "请先登录：`/login 用户名 密码`  "
-            "或注册：`/register 用户名 邮箱 密码`\n\n"
             "**💡 热门问题（点击直接提问）：**"
         ),
         author="系统",
         actions=actions,
     ).send()
 
-    # 引导提示：说明四个模式的区别
     if profile == "综合问答":
         await cl.Message(
             content=(
@@ -113,6 +128,18 @@ async def on_chat_start():
         ).send()
 
 
+@cl.on_chat_start
+async def on_chat_start():
+    _restore_token()
+    await _send_starters()
+
+
+@cl.on_chat_resume
+async def on_chat_resume(thread):
+    """恢复历史对话时，重新取回登录令牌，使继续提问依然可用。"""
+    _restore_token()
+
+
 @cl.action_callback("send_question")
 async def on_starter_click(action: cl.Action):
     question = action.payload.get("question", "")
@@ -120,9 +147,9 @@ async def on_starter_click(action: cl.Action):
         return
     token = cl.user_session.get("token")
     if not token:
-        await cl.Message(content="请先登录：`/login 用户名 密码`", author="系统").send()
+        await cl.Message(content="登录状态异常，请刷新页面重新登录。", author="系统").send()
         return
-    await cl.Message(content=question, author=cl.user_session.get("username") or "用户").send()
+    await cl.Message(content=question, author=cl.user_session.get("user").identifier).send()
     await handle_rag_query(question, token)
 
 
@@ -141,24 +168,9 @@ async def on_feedback(action: cl.Action):
 
 @cl.on_message
 async def on_message(message: cl.Message):
-    content = message.content.strip()
-
-    if content.startswith("/register "):
-        await handle_register(content)
-        return
-    if content.startswith("/login "):
-        await handle_login(content)
-        return
-    if content.startswith("/"):
-        await cl.Message(
-            content="未知命令。可用：`/login 用户名 密码` | `/register 用户名 邮箱 密码`",
-            author="系统",
-        ).send()
-        return
-
     token = cl.user_session.get("token")
     if not token:
-        await cl.Message(content="请先登录：`/login 用户名 密码`", author="系统").send()
+        await cl.Message(content="登录状态异常，请刷新页面重新登录。", author="系统").send()
         return
 
     # 有附件则提取文本内容
@@ -180,59 +192,7 @@ async def on_message(message: cl.Message):
                 except Exception as e:
                     await cl.Message(content=f"⚠️ 文件解析失败：{e}", author="系统").send()
 
-    await handle_rag_query(content, token, extra_context=extra_context)
-
-
-async def handle_register(content: str):
-    parts = content.split()
-    if len(parts) < 4:
-        await cl.Message(content="用法：`/register 用户名 邮箱 密码`", author="系统").send()
-        return
-    username, email, password = parts[1], parts[2], parts[3]
-    async with httpx.AsyncClient() as client:
-        resp = await client.post(
-            f"{API_BASE}/api/auth/register",
-            json={"username": username, "email": email, "password": password},
-        )
-    if resp.status_code == 200:
-        await cl.Message(
-            content=f"✅ 注册成功！使用 `/login {username} {password}` 登录。",
-            author="系统",
-        ).send()
-    else:
-        await cl.Message(
-            content=f"❌ 注册失败：{resp.json().get('detail', '未知错误')}",
-            author="系统",
-        ).send()
-
-
-async def handle_login(content: str):
-    parts = content.split()
-    if len(parts) < 3:
-        await cl.Message(content="用法：`/login 用户名 密码`", author="系统").send()
-        return
-    username, password = parts[1], parts[2]
-    async with httpx.AsyncClient() as client:
-        resp = await client.post(
-            f"{API_BASE}/api/auth/login",
-            data={"username": username, "password": password},
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
-        )
-    if resp.status_code == 200:
-        data = resp.json()
-        cl.user_session.set("token", data["access_token"])
-        cl.user_session.set("username", username)
-        cl.user_session.set("history", [])
-        role_label = "👑 管理员" if data["user"]["role"] == "admin" else "👤 普通用户"
-        await cl.Message(
-            content=(
-                f"✅ 欢迎 **{username}**（{role_label}）\n\n"
-                "直接输入问题开始咨询，或点击上方推荐问题。"
-            ),
-            author="系统",
-        ).send()
-    else:
-        await cl.Message(content="❌ 登录失败：用户名或密码错误", author="系统").send()
+    await handle_rag_query(message.content.strip(), token, extra_context=extra_context)
 
 
 async def handle_rag_query(query: str, token: str, extra_context: str = ""):
@@ -308,14 +268,6 @@ async def handle_rag_query(query: str, token: str, extra_context: str = ""):
                 ),
             ],
         ).send()
-
-        # 更新历史
-        history = cl.user_session.get("history", [])
-        history.extend([
-            {"role": "user", "content": query},
-            {"role": "assistant", "content": full_answer},
-        ])
-        cl.user_session.set("history", history[-20:])
 
     except httpx.ConnectError:
         await msg.remove()
