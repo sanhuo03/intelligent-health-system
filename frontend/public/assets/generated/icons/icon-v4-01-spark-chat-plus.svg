@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="AI medical chat icon v4 option one">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fffc"/>
+      <stop offset="1" stop-color="#c8e8f8"/>
+    </linearGradient>
+    <linearGradient id="bubble" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2d6a4f"/>
+      <stop offset="1" stop-color="#00bfa5"/>
+    </linearGradient>
+  </defs>
+  <rect x="80" y="80" width="864" height="864" rx="216" fill="url(#bg)"/>
+  <circle cx="512" cy="512" r="348" fill="#d9f7e9"/>
+  <path d="M238 356c0-86 70-156 156-156h266c86 0 156 70 156 156v156c0 86-70 156-156 156H520L352 812V668c-67-18-114-80-114-154z" fill="url(#bubble)"/>
+  <path d="M480 318h94v106h106v94H574v106h-94V518H374v-94h106z" fill="#e0f7fa"/>
+  <path d="M744 224l24 62 62 24-62 24-24 62-24-62-62-24 62-24z" fill="#f0a500"/>
+  <path d="M310 218l16 40 40 16-40 16-16 40-16-40-40-16 40-16z" fill="#52b788"/>
+</svg>

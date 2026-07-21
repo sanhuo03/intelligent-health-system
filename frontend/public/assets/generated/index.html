@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Healthy App Final Assets</title>
+  <style>
+    :root {
+      color: #1a2e22;
+      background: #f8fffc;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px;
+      background: linear-gradient(135deg, #f8fffc, #e9fff5 52%, #e3f6fb);
+    }
+
+    h1, h2, p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    p {
+      color: #52645b;
+      margin-bottom: 28px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .item {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(82, 183, 136, 0.28);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 16px 42px rgba(27, 67, 50, 0.10);
+      outline: 3px solid #f0a500;
+      outline-offset: 2px;
+    }
+
+    .preview {
+      display: block;
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+      background: #e9fff5;
+    }
+
+    .icon-preview {
+      width: 180px;
+      height: 180px;
+      object-fit: contain;
+      padding: 30px;
+      margin: 0 auto;
+    }
+
+    .caption {
+      padding: 12px 14px;
+      border-top: 1px solid rgba(82, 183, 136, 0.18);
+      font-size: 13px;
+    }
+
+    strong {
+      display: block;
+      margin-bottom: 6px;
+      color: #2d6a4f;
+    }
+
+    code {
+      color: #2d6a4f;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <h1>健康科普问答系统最终图片资产</h1>
+  <p>这里只保留最终选中的登录页、应用小图标和浅/深色背景图。</p>
+
+  <div class="grid">
+    <article class="item">
+      <img class="preview" src="login/login-01-care-companion.svg" alt="登录页主视觉">
+      <div class="caption"><strong>登录页主视觉</strong><code>login/login-01-care-companion.svg</code></div>
+    </article>
+    <article class="item">
+      <img class="preview icon-preview" src="icons/icon-v4-01-spark-chat-plus.svg" alt="应用小图标">
+      <div class="caption"><strong>应用小图标</strong><code>icons/icon-v4-01-spark-chat-plus.svg</code></div>
+    </article>
+    <article class="item">
+      <img class="preview" src="backgrounds/bg-01-light-login.svg" alt="浅色背景图">
+      <div class="caption"><strong>浅色背景图</strong><code>backgrounds/bg-01-light-login.svg</code></div>
+    </article>
+    <article class="item">
+      <img class="preview" src="backgrounds/bg-02-dark-login.svg" alt="深色背景图">
+      <div class="caption"><strong>深色背景图</strong><code>backgrounds/bg-02-dark-login.svg</code></div>
+    </article>
+  </div>
+</body>
+</html>

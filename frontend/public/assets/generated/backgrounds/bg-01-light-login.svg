@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Light login background option">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c2ebd5"/>
+      <stop offset="0.5" stop-color="#ddf5e8"/>
+      <stop offset="1" stop-color="#c8e8f8"/>
+    </linearGradient>
+    <pattern id="dots" width="40" height="40" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.8" fill="#2d6a4f" opacity="0.16"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <rect width="1920" height="1080" fill="url(#dots)"/>
+  <path d="M0 764c275-128 526-56 810-94 372-49 526-284 1110-156v566H0z" fill="#ffffff" opacity="0.38"/>
+  <path d="M155 206h268c58 0 87 26 116 72M1472 250h218c54 0 83 24 111 67M232 890h250c53 0 82-25 110-69" stroke="#52b788" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.28"/>
+  <circle cx="156" cy="206" r="16" fill="#52b788" opacity="0.45"/>
+  <circle cx="540" cy="278" r="16" fill="#2d6a4f" opacity="0.45"/>
+  <circle cx="1472" cy="250" r="16" fill="#00bfa5" opacity="0.45"/>
+  <circle cx="1802" cy="317" r="16" fill="#2d6a4f" opacity="0.45"/>
+</svg>
