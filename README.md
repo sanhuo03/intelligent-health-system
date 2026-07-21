@@ -281,6 +281,29 @@ python evaluation/evaluate.py
 
 ---
 
+## 压力测试
+
+使用 Locust 对后端接口进行并发压测：
+
+```bash
+pip install locust
+locust -f locustfile.py --host=http://localhost:8000
+# 浏览器打开 http://localhost:8089 配置并发数
+```
+
+实测结果（100并发用户，60秒）：
+
+| 接口 | 请求数 | 失败率 | 平均响应 |
+|------|--------|--------|---------|
+| POST /api/auth/login | 81 | **0%** | 7.2s |
+| GET /api/admin/stats | 40 | **0%** | 4.8s |
+| GET /api/auth/me | 8 | **0%** | 2.7s |
+| POST /api/rag/stream | 15 | **0%** | 268ms |
+
+系统在100并发下保持稳定，无请求失败。登录接口在高并发下响应较慢（SQLite单文件并发写入限制），生产环境建议替换为 PostgreSQL。
+
+---
+
 ## 注意事项
 
 - `.env` 文件包含 API Key，**不要提交到 git**（已在 `.gitignore` 中排除）
