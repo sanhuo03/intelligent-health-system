@@ -196,6 +196,20 @@ async def on_message(message: cl.Message):
 
 
 async def handle_rag_query(query: str, token: str, extra_context: str = ""):
+    """
+    向后端 /api/rag/stream 发起 SSE 流式请求，实时将 AI 回答推送到界面。
+
+    参数：
+        query: 用户输入的问题
+        token: 登录凭证（JWT token）
+        extra_context: 用户上传文件后提取的文本内容，拼入请求体辅助 RAG 检索
+
+    处理流程：
+        1. 创建空消息占位，开始流式输出
+        2. 逐 chunk 解析 SSE 事件（每行以 "data: " 开头的 JSON）
+        3. 遇到 400 状态码（合规拦截）时显示系统提示
+        4. 完成后显示反馈按钮（"有帮助" / "没帮助"）
+    """
     msg = cl.Message(content="", author="医疗科普助手")
     await msg.send()
 
@@ -224,6 +238,7 @@ async def handle_rag_query(query: str, token: str, extra_context: str = ""):
                     if not line.startswith("data: "):
                         continue
                     try:
+                        # SSE 格式每行以 "data: " 开头（6个字符），切掉前缀才能解析 JSON
                         event = json.loads(line[6:])
                         if event["type"] == "chunk":
                             full_answer += event["content"]
@@ -234,22 +249,6 @@ async def handle_rag_query(query: str, token: str, extra_context: str = ""):
                         pass
 
         await msg.update()
-
-        # 来源展示
-        if sources_data:
-            lines = []
-            for i, s in enumerate(sources_data[:3], 1):
-                score = s.get("score", 0)
-                filled = int(score * 10)
-                bar = "█" * filled + "░" * (10 - filled)
-                lines.append(
-                    f"**[{i}] {s['source']}**  {score:.0%} `{bar}`\n"
-                    f"> {s['content'][:120]}…"
-                )
-            await cl.Message(
-                content="📚 **参考来源**\n\n" + "\n\n".join(lines),
-                author="知识库",
-            ).send()
 
         # 反馈按钮
         await cl.Message(

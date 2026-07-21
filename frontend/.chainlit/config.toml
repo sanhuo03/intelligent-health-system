@@ -24,6 +24,7 @@ default_theme = "dark"
 cot = "hidden"
 custom_css = "/public/custom.css"
 custom_js = "/public/theme.js"
+favicon_url = "/public/assets/generated/icons/icon-v4-01-spark-chat-plus.svg"
 
 [meta]
 generated_by = "2.3.0"
