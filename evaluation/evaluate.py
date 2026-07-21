@@ -14,14 +14,35 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+sys.stdout.reconfigure(encoding="utf-8")
 
 from dotenv import load_dotenv
 load_dotenv()
 
 from datasets import Dataset
+from langchain_openai import ChatOpenAI
+from langchain_community.embeddings import DashScopeEmbeddings
 from ragas import evaluate
+from ragas.llms import LangchainLLMWrapper
+from ragas.embeddings import LangchainEmbeddingsWrapper
 from ragas.metrics import faithfulness, answer_relevancy, context_precision, context_recall
 from backend.rag.chain import run_rag
+from backend.config import DASHSCOPE_API_KEY
+
+# RAGAS 默认用 OpenAI 模型做评委，国内网络访问不了，改用阿里云百炼（DashScope）
+# 兼容 OpenAI 接口的 qwen-plus 做评委 LLM
+# embedding 用 text-embedding-v4（v3 额度已用完，仅本评估脚本切换，
+# 线上检索/索引仍用 backend/config.py 里配置的 v3，避免向量空间不兼容）
+judge_llm = LangchainLLMWrapper(ChatOpenAI(
+    model="qwen-plus",
+    openai_api_key=DASHSCOPE_API_KEY,
+    openai_api_base="https://dashscope.aliyuncs.com/compatible-mode/v1",
+    temperature=0,
+))
+judge_embeddings = LangchainEmbeddingsWrapper(DashScopeEmbeddings(
+    model="text-embedding-v4",
+    dashscope_api_key=DASHSCOPE_API_KEY,
+))
 
 
 def build_eval_dataset(test_file: str) -> Dataset:
@@ -54,14 +75,24 @@ if __name__ == "__main__":
     results = evaluate(
         dataset,
         metrics=[faithfulness, answer_relevancy, context_precision, context_recall],
+        llm=judge_llm,
+        embeddings=judge_embeddings,
     )
 
     print("\n===== RAGAS 评估结果 =====")
-    for metric, score in results.items():
+    df = results.to_pandas()
+    metric_names = ["faithfulness", "answer_relevancy", "context_precision", "context_recall"]
+    scores = {}
+    for metric in metric_names:
+        score = df[metric].mean()
+        scores[metric] = score
         status = "✓" if score >= 0.80 else "✗"
         print(f"  {status} {metric}: {score:.4f}")
 
-    faithfulness_score = results.get("faithfulness", 0)
+    df.to_csv(os.path.join(os.path.dirname(__file__), "eval_results.csv"), index=False)
+    print(f"\n[Eval] 明细已保存到 evaluation/eval_results.csv")
+
+    faithfulness_score = scores.get("faithfulness", 0)
     if faithfulness_score >= 0.85:
         print("\n✅ 忠实度达标（>= 0.85），RAG 质量良好。")
     else:
