@@ -228,6 +228,9 @@ class SQLiteDataLayer(BaseDataLayer):
 
     async def create_step(self, step_dict: Dict):
         # INSERT OR REPLACE 实现 upsert：步骤已存在时覆盖更新，不存在时新建。
+        with _conn() as c:
+            c.execute(
+                "INSERT OR REPLACE INTO steps (id,thread_id,name,type,output,metadata,created_at)"
                 " VALUES (?,?,?,?,?,?,?)",
                 (
                     step_dict.get("id", str(uuid.uuid4())),

@@ -1,5 +1,7 @@
 import os
 import shutil
+import logging
+from pathlib import Path
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, BackgroundTasks
 from sqlalchemy.orm import Session
 from backend.database import get_db
@@ -8,7 +10,10 @@ from backend.models.user import User
 from backend.models.document import Document
 from backend.schemas.admin import DocumentOut
 
+logger = logging.getLogger(__name__)
+
 UPLOAD_DIR = "uploads"
+MAX_UPLOAD_SIZE_MB = 50
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 SUPPORTED_EXTENSIONS = {
@@ -46,6 +51,7 @@ def _process_document(doc_id: int, filepath: str, db_url: str):
         doc.chunk_count = len(chunks)
         db.commit()
     except Exception as e:
+        logger.exception("文档处理失败 doc_id=%s: %s", doc_id, e)
         doc = db.query(Document).filter(Document.id == doc_id).first()
         if doc:
             doc.status = "failed"
@@ -68,9 +74,23 @@ async def upload_document(
             detail=f"不支持的文件格式 {ext}。支持：{', '.join(SUPPORTED_EXTENSIONS)}"
         )
 
-    save_path = os.path.join(UPLOAD_DIR, file.filename)
+    # S-3 修复：只取文件名部分，防止路径穿越攻击（如 ../../main.py）
+    safe_filename = Path(file.filename).name
+    if not safe_filename:
+        raise HTTPException(status_code=400, detail="无效的文件名")
+
+    # 检查文件大小，限制最大 50MB
+    contents = await file.read()
+    if len(contents) > MAX_UPLOAD_SIZE_MB * 1024 * 1024:
+        raise HTTPException(status_code=400, detail=f"文件过大，最大支持 {MAX_UPLOAD_SIZE_MB}MB")
+
+    save_path = os.path.join(UPLOAD_DIR, safe_filename)
+    # 验证最终路径确实在上传目录内
+    if not Path(save_path).resolve().is_relative_to(Path(UPLOAD_DIR).resolve()):
+        raise HTTPException(status_code=400, detail="非法文件路径")
+
     with open(save_path, "wb") as f:
-        shutil.copyfileobj(file.file, f)
+        f.write(contents)
 
     doc = Document(
         filename=file.filename,

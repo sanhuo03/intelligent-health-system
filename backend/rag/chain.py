@@ -75,14 +75,19 @@ def run_rag(query: str) -> dict:
     }
 
 
-async def stream_rag(query: str) -> AsyncGenerator[dict, None]:
+async def stream_rag(query: str, extra_context: str = "") -> AsyncGenerator[dict, None]:
     """流式执行 RAG，yield {"type": "chunk"|"sources"|"done", ...}"""
     query = input_guard(query)
 
     docs = hybrid_retrieve(query)
     docs = rerank(query, docs)
 
-    if not docs:
+    context = format_docs(docs)
+    # 将用户上传文件内容拼在知识库检索结果前面
+    if extra_context and extra_context.strip():
+        context = f"【用户上传文档内容】\n{extra_context.strip()}\n\n【知识库检索结果】\n{context}"
+
+    if not docs and not extra_context:
         fallback = "暂未找到相关医学科普信息，建议咨询专业医生。"
         yield {"type": "chunk", "content": output_guard(fallback)}
         yield {"type": "sources", "content": []}
@@ -92,7 +97,7 @@ async def stream_rag(query: str) -> AsyncGenerator[dict, None]:
     chain = medical_prompt | llm | StrOutputParser()
 
     async for chunk in chain.astream({
-        "context": format_docs(docs),
+        "context": context,
         "question": query,
     }):
         yield {"type": "chunk", "content": chunk}

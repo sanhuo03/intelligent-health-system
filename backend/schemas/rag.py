@@ -6,6 +6,7 @@ from datetime import datetime
 class QueryRequest(BaseModel):
     query: str
     history: Optional[List[dict]] = []
+    extra_context: Optional[str] = ""  # 用户上传文件时提取的文本，拼入 RAG 上下文
 
 
 class SourceDoc(BaseModel):

@@ -44,18 +44,22 @@ async def query_stream(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    # H-1 修复：在生成器外提前执行合规检查，确保 ComplianceError 能被正常捕获
     try:
-        async def event_generator():
-            full_answer = ""
-            async for event in stream_rag(body.query):
-                if event["type"] == "chunk":
-                    full_answer += event["content"]
-                yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
-            db.add(QALog(user_id=current_user.id, query=body.query, answer=full_answer))
-            db.commit()
-
-        return StreamingResponse(event_generator(), media_type="text/event-stream")
+        from backend.rag.guardrails import input_guard
+        input_guard(body.query)
     except ComplianceError as e:
         db.add(ComplianceLog(user_id=current_user.id, query=body.query, block_reason=str(e)))
         db.commit()
         raise HTTPException(status_code=400, detail=str(e))
+
+    async def event_generator():
+        full_answer = ""
+        async for event in stream_rag(body.query, body.extra_context or ""):
+            if event["type"] == "chunk":
+                full_answer += event["content"]
+            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+        db.add(QALog(user_id=current_user.id, query=body.query, answer=full_answer))
+        db.commit()
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")

@@ -13,9 +13,11 @@ app = FastAPI(
 )
 
 app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
+# S-2 修复：CORS 不能同时 allow_origins=["*"] 和 allow_credentials=True
+# 本地开发允许前端端口，Docker 内容器间通信不需要 CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:8080", "http://127.0.0.1:8080"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

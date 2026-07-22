@@ -1,0 +1,11 @@
+chainlit==2.3.0
+httpx==0.28.1
+pypdf==5.1.0
+langchain==0.3.12
+langchain-core==0.3.25
+langchain-community==0.3.12
+langchain-text-splitters==0.3.3
+python-docx==1.1.2
+sniffio
+anyio
+asyncer

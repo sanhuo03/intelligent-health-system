@@ -1,3 +1,5 @@
+import os
+import sys
 import json
 import httpx
 import chainlit as cl
@@ -5,7 +7,15 @@ from chainlit import data as cl_data
 from data_layer import SQLiteDataLayer
 from pathlib import Path
 
-API_BASE = "http://localhost:8000"
+# 支持 Docker 环境变量覆盖，本地开发默认 localhost
+API_BASE = os.environ.get("API_BASE", "http://localhost:8000")
+
+# L-2 修复：sys.path 修改和 loader 导入移到文件顶层，避免每次请求重复执行
+sys.path.insert(0, str(Path(__file__).parent.parent))
+try:
+    from backend.ingestion.loader import load_file as _load_file
+except ImportError:
+    _load_file = None
 
 cl_data._data_layer = SQLiteDataLayer()
 
@@ -179,10 +189,9 @@ async def on_message(message: cl.Message):
         for el in message.elements:
             if hasattr(el, "path") and el.path:
                 try:
-                    import sys
-                    sys.path.insert(0, str(Path(__file__).parent.parent))
-                    from backend.ingestion.loader import load_file
-                    docs = load_file(el.path)
+                    if _load_file is None:
+                        raise ImportError("文件解析模块不可用")
+                    docs = _load_file(el.path)
                     texts = [d.page_content for d in docs[:10]]
                     extra_context = "\n\n".join(texts)[:3000]
                     await cl.Message(

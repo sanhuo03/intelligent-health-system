@@ -171,7 +171,9 @@
             row.id = "reg-link-row";
             row.style.cssText = "text-align:center;font-size:13px;margin-top:6px;color:#52514e;";
             row.innerHTML =
-                '还没有账号？<a href="http://localhost:8000/register" ' +
+                // L-1 修复：注册链接改用动态端口，适配 Docker 和远程访问场景
+                var registerUrl = window.location.protocol + '//' + window.location.hostname + ':8000/register';
+                '还没有账号？<a href="' + registerUrl + '" ' +
                 'style="color:#2d6a4f;font-weight:600;text-decoration:underline;margin-left:4px">' +
                 '立即注册</a>';
             submitBtn.parentNode.insertBefore(row, submitBtn.nextSibling);

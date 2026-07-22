@@ -8,8 +8,9 @@ from backend.models.qa_log import QALog
 from backend.models.compliance_log import ComplianceLog
 from backend.models.document import Document
 from backend.auth import verify_password, create_access_token
-from backend.config import SECRET_KEY
+from backend.config import SECRET_KEY, ALGORITHM
 from backend.admin_panel.stats import get_dashboard_stats, get_daily_trend
+from jose import jwt, JWTError
 
 
 class AdminAuth(AuthenticationBackend):
@@ -18,7 +19,7 @@ class AdminAuth(AuthenticationBackend):
         username = form.get("username")
         password = form.get("password")
 
-        from backend.database import SessionLocal
+        # L-5 修复：SessionLocal 已在文件顶部导入，删除此处重复导入
         db = SessionLocal()
         try:
             user = db.query(User).filter(User.username == username, User.role == "admin").first()
@@ -35,7 +36,16 @@ class AdminAuth(AuthenticationBackend):
         return True
 
     async def authenticate(self, request: Request) -> bool:
-        return "token" in request.session
+        # H-2 修复：不只检查 token 存在，还要验证签名和过期时间
+        token = request.session.get("token")
+        if not token:
+            return False
+        try:
+            payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+            return payload.get("role") == "admin"
+        except JWTError:
+            request.session.clear()
+            return False
 
 
 class DashboardView(BaseView):
